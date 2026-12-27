@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PaketManager">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>PaketManager 1.0</title>
+<style>
+:root{--bg:#f3f6fa;--ink:#172334;--muted:#66758a;--navy:#101b2b;--teal:#10b9a6;--line:#e1e7ef;--red:#c43d4d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 22px 22px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:21px;margin:0;letter-spacing:.4px}header p{margin:6px 0 0;color:#b8c5d6;font-size:13px}
+.pill{font-size:11px;background:#174d4a;color:#9cf4e8;padding:6px 9px;border-radius:20px;white-space:nowrap}
+main{max-width:680px;margin:0 auto;padding:18px 15px calc(35px + env(safe-area-inset-bottom))}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #17233408}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f7f9fc;border-radius:12px;padding:13px}.stat strong{display:block;font-size:27px;margin-top:3px}.small{color:var(--muted);font-size:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;padding:14px 12px;font-size:15px;font-weight:650;cursor:pointer;background:var(--navy);color:white;touch-action:manipulation}
+button.primary{background:var(--teal);color:#062d2a}.action{min-height:105px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.action span:first-child{font-size:25px}.action small{font-weight:400;color:#c5d0df}
+h2{font-size:17px;margin:0 0 13px}label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}
+input,select{width:100%;border:1px solid #d5deea;border-radius:10px;padding:13px;font-size:16px;background:white;color:var(--ink)}
+.row{display:flex;gap:9px}.row>*{flex:1}
+button.secondary{background:#edf2f7;color:#233247}button.danger{background:#fff0f1;color:var(--red)}
+.hidden{display:none!important}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{font-size:13px;padding:10px 12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:white}
+.itemtop{display:flex;justify-content:space-between;gap:10px}.tag{font-size:11px;padding:4px 7px;border-radius:20px;background:#e8f7f5;color:#087c70;height:max-content}
+.item p{margin:5px 0;color:var(--muted);font-size:13px}.item button{padding:9px 11px;font-size:13px;margin-top:8px}
+.notice{background:#fff8e8;border:1px solid #f1dfb8;color:#72551c;border-radius:12px;padding:12px;font-size:13px;line-height:1.45}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+#lock{position:fixed;inset:0;background:var(--navy);z-index:5;display:flex;align-items:center;justify-content:center;padding:24px}
+.lockbox{background:white;border-radius:18px;padding:22px;width:100%;max-width:360px}.lockbox h2{font-size:21px}
+.status{font-size:12px;color:#c7d4e5;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="lock">
+ <div class="lockbox">
+  <h2>PaketManager</h2><p class="small">Bitte gemeinsame Mitarbeiter-PIN eingeben.</p>
+  <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN eingeben">
+  <button class="primary" style="width:100%;margin-top:14px" onclick="unlock()">Öffnen</button>
+  <p id="pinmsg" class="small" role="alert"></p>
+  <p class="small">Erststart: PIN 1234. Bitte nach dem Öffnen ändern.</p>
+ </div>
+</div>
+<header><div class="top"><div><h1>PAKETMANAGER</h1><p>Paketshop-Verwaltung · Version 1.0</p></div><span class="pill">OFFLINE</span></div><div class="status" id="netstatus">Lokale Speicherung aktiv</div></header>
+<main>
+<section id="home">
+ <div class="panel"><div class="stats">
+  <div class="stat"><span class="small">Im Lager</span><strong id="countOpen">0</strong></div>
+  <div class="stat"><span class="small">Heute ausgegeben</span><strong id="countOut">0</strong></div>
+ </div></div>
+ <div class="actions">
+  <button class="action primary" onclick="show('add')"><span>＋</span><span>PAKET EINLAGERN<br><small>Neues Paket aufnehmen</small></span></button>
+  <button class="action" onclick="show('out')"><span>↗</span><span>PAKET AUSLAGERN<br><small>Paket herausgeben</small></span></button>
+  <button class="action secondary" onclick="show('search')"><span>⌕</span><span>PAKET SUCHEN<br><small>Kunden und Pakete finden</small></span></button>
+  <button class="action secondary" onclick="show('history')"><span>▤</span><span>VERLAUF<br><small>Ausgegebene Pakete</small></span></button>
+ </div>
+ <div class="panel" style="margin-top:14px"><h2>Datensicherung & Einstellungen</h2>
+  <div class="toolbar">
+   <button class="secondary" onclick="exportData()">Backup exportieren</button>
+   <button class="secondary" onclick="document.getElementById('importFile').click()">Backup importieren</button>
+   <button class="secondary" onclick="changePin()">PIN ändern</button>
+  </div>
+  <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)">
+ </div>
+ <div class="notice">Die Daten werden auf diesem iPad gespeichert. Exportiere regelmäßig ein Backup. Die Mitarbeiter-PIN ist eine einfache Zugangssperre und ersetzt keine professionelle Benutzerverwaltung. Schütze das iPad zusätzlich mit seinem Gerätecode.</div>
+</section>
+<section id="add" class="hidden panel"><h2>Neues Paket einlagern</h2>
+ <form id="addForm">
+  <label for="customer">Kundenname *</label><input id="customer" required autocomplete="off" placeholder="Vor- und Nachname">
+  <label for="carrier">Paketdienst *</label><select id="carrier" required><option value="">Bitte auswählen</option><option>DHL</option><option>Deutsche Post</option><option>DPD</option><option>GLS</option><option>Amazon</option><option>Hermes</option><option>UPS</option><option>FedEx</option><option>Sonstiger</option></select>
+  <label for="shelf">Lagerplatz *</label><input id="shelf" required autocomplete="off" placeholder="z. B. Regal A3">
+  <label for="tracking">Paketnummer (optional)</label><input id="tracking" autocomplete="off" placeholder="Sendungsnummer">
+  <div class="row" style="margin-top:18px"><button type="button" class="secondary" onclick="show('home')">Abbrechen</button><button class="primary" type="submit">Paket speichern</button></div>
+ </form>
+</section>
+<section id="out" class="hidden panel"><h2>Paket auslagern</h2><label for="outSearch">Kundenname oder Paketnummer suchen</label><input id="outSearch" oninput="renderOut()" placeholder="Suchbegriff eingeben"><div id="outList"></div><button class="secondary" style="width:100%;margin-top:12px" onclick="show('home')">Zurück</button></section>
+<section id="search" class="hidden panel"><h2>Paket suchen</h2><label for="query">Name, Paketdienst, Lagerplatz oder Paketnummer</label><input id="query" oninput="renderSearch()" placeholder="Suchen …"><div id="searchList"></div><button class="secondary" style="width:100%;margin-top:12px" onclick="show('home')">Zurück</button></section>
+<section id="history" class="hidden panel"><h2>Ausgabe-Verlauf</h2><div id="historyList"></div><button class="secondary" style="width:100%;margin-top:12px" onclick="show('home')">Zurück</button></section>
+<footer>PaketManager 1.0 · Lokale Speicherung auf diesem iPad</footer>
+</main>
+<script>
+const KEY='paketmanager_v1_data',PINKEY='paketmanager_v1_pin';let packages=[];
+function load(){try{packages=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(packages))packages=[]}catch(e){packages=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(packages));renderHome()}catch(e){alert('Speichern fehlgeschlagen. Bitte Speicherplatz prüfen und Backup erstellen.')}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(v){return new Date(v).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}
+function show(id){['home','add','out','search','history'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));if(id==='out'){document.getElementById('outSearch').value='';renderOut()}if(id==='search'){document.getElementById('query').value='';renderSearch()}if(id==='history')renderHistory();window.scrollTo(0,0)}
+function renderHome(){document.getElementById('countOpen').textContent=packages.filter(p=>p.status==='open').length;let today=new Date().toDateString();document.getElementById('countOut').textContent=packages.filter(p=>p.status==='out'&&new Date(p.outAt).toDateString()===today).length}
+function unlock(){let entered=document.getElementById('pin').value;let current=localStorage.getItem(PINKEY)||'1234';if(entered===current){document.getElementById('lock').classList.add('hidden');document.getElementById('pinmsg').textContent='';document.getElementById('pin').value=''}else{document.getElementById('pinmsg').textContent='PIN stimmt nicht.'}}
+document.getElementById('pin').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+document.getElementById('addForm').addEventListener('submit',e=>{e.preventDefault();let p={id:'PM-'+Date.now()+'-'+Math.floor(Math.random()*1000),customer:document.getElementById('customer').value.trim(),carrier:document.getElementById('carrier').value,shelf:document.getElementById('shelf').value.trim(),tracking:document.getElementById('tracking').value.trim(),createdAt:new Date().toISOString(),status:'open',outAt:null};if(!p.customer||!p.carrier||!p.shelf)return;packages.unshift(p);save();e.target.reset();alert('Paket wurde eingelagert.');show('home')});
+function card(p,allowOut=false){return `<div class="item"><div class="itemtop"><strong>${esc(p.customer)}</strong><span class="tag">${p.status==='open'?'Im Lager':'Ausgegeben'}</span></div><p>${esc(p.carrier)} · Lagerplatz: ${esc(p.shelf)}</p>${p.tracking?`<p>Paketnummer: ${esc(p.tracking)}</p>`:''}<p>Angenommen: ${fmt(p.createdAt)}</p>${p.outAt?`<p>Ausgegeben: ${fmt(p.outAt)}</p>`:''}<p class="small">ID: ${esc(p.id)}</p>${allowOut&&p.status==='open'?`<button class="primary" onclick="checkout('${p.id}')">Als ausgegeben markieren</button>`:''}</div>`}
+function renderOut(){let q=document.getElementById('outSearch').value.toLowerCase().trim();let found=packages.filter(p=>p.status==='open'&&(!q||(p.customer+' '+p.tracking+' '+p.carrier+' '+p.shelf).toLowerCase().includes(q)));document.getElementById('outList').innerHTML=found.length?found.map(p=>card(p,true)).join(''):'<div class="empty">Keine passenden offenen Pakete gefunden.</div>'}
+function checkout(id){let p=packages.find(x=>x.id===id);if(!p||p.status!=='open')return;if(!confirm('Paket für '+p.customer+' wirklich als ausgegeben markieren?'))return;p.status='out';p.outAt=new Date().toISOString();save();renderOut()}
+function renderSearch(){let q=document.getElementById('query').value.toLowerCase().trim();let found=packages.filter(p=>!q||(p.customer+' '+p.tracking+' '+p.carrier+' '+p.shelf+' '+p.id).toLowerCase().includes(q));document.getElementById('searchList').innerHTML=found.length?found.map(p=>card(p,false)).join(''):'<div class="empty">Keine Pakete gefunden.</div>'}
+function renderHistory(){let found=packages.filter(p=>p.status==='out').sort((a,b)=>new Date(b.outAt)-new Date(a.outAt));document.getElementById('historyList').innerHTML=found.length?found.map(p=>card(p,false)).join(''):'<div class="empty">Noch keine Pakete ausgegeben.</div>'}
+function exportData(){let data={app:'PaketManager',version:1,exportedAt:new Date().toISOString(),packages};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='PaketManager-Backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function importData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(data.app!=='PaketManager'||data.version!==1||!Array.isArray(data.packages))throw Error('Ungültiges Backup');if(!confirm('Backup importieren? Der aktuelle Datenbestand auf diesem Gerät wird ersetzt. Exportiere vorher eine Sicherung.'))return;packages=data.packages;save();alert('Backup erfolgreich importiert.')}catch(err){alert('Import nicht möglich: '+err.message)}finally{e.target.value=''}};r.readAsText(file)}
+function changePin(){let old=prompt('Aktuelle PIN eingeben:');if(old===null)return;if(old!==(localStorage.getItem(PINKEY)||'1234')){alert('Falsche PIN.');return}let next=prompt('Neue gemeinsame PIN festlegen (mindestens 4 Zeichen):');if(!next||next.length<4){alert('PIN muss mindestens 4 Zeichen haben.');return}localStorage.setItem(PINKEY,next);alert('PIN geändert.')}
+load();renderHome();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>{document.getElementById('netstatus').textContent='Offline-Dateien eingerichtet'}).catch(()=>{document.getElementById('netstatus').textContent='Offline-Installation noch nicht aktiv'}))}
+</script>
+</body></html>
